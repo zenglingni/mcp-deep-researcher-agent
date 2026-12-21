@@ -1,0 +1,21 @@
+[
+  {
+    "input": "MCP 的核心设计目标是什么？",
+    "actual_output": "MCP 通过标准化协议解耦 LLM 客户端与工具服务器，支持 stdio 与 Streamable HTTP 等传输方式。参考 https://modelcontextprotocol.io/docs。",
+    "retrieval_context": [
+      "MCP 是开放协议，用于标准化 LLM 与外部工具和数据源的连接。",
+      "MCP 支持多种传输方式，包括 stdio 与 Streamable HTTP。"
+    ],
+    "allowed_urls": ["https://modelcontextprotocol.io", "https://arxiv.org"],
+    "allowed_arxiv_ids": []
+  },
+  {
+    "input": "ReAct 的循环包含哪些步骤？",
+    "actual_output": "ReAct 通过 Thought、Action、Observation 循环，将工具返回结果回填上下文，并据此决定下一步或终止。参考 https://arxiv.org/abs/2210.03629。",
+    "retrieval_context": [
+      "ReAct 交替进行推理与行动，观察结果用于后续推理。"
+    ],
+    "allowed_urls": ["https://arxiv.org/abs/2210.03629"],
+    "allowed_arxiv_ids": ["2210.03629"]
+  }
+]

@@ -25,6 +25,25 @@ addopts = "-q"
 filterwarnings = [
     "ignore::DeprecationWarning",
 ]
+markers = [
+    "layer_unit: 单元层",
+    "layer_tool: 工具集成层",
+    "layer_agent: Agent 流程层",
+    "layer_semantic: 语义/幻觉守卫层",
+    "layer_e2e: E2E 闭环层",
+    "layer_security: 安全与异常层",
+    "tag_positive: 正向用例",
+    "tag_boundary: 边界用例",
+    "tag_error: 异常用例",
+    "tag_security: 安全用例",
+    "tag_hallucination: 幻觉风险用例",
+    "risk_p0: 阻断级风险",
+    "risk_p1: 高风险",
+    "risk_p2: 中风险",
+    "risk_p3: 低风险",
+    "semantic: 依赖 LLM judge 的语义评测（不进 CI 门禁）",
+    "flaky: 已知不稳定用例",
+]
 
 [tool.coverage.run]
 source = ["mcp_deep_researcher"]

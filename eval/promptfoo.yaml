@@ -1,0 +1,35 @@
+# promptfoo 语义评测配置（质量看板，不阻断 CI）
+# 前置：本地已启动 FastAPI（:8080）与 MCP 服务，且 .env 已配置模型 Key。
+# 运行：npx promptfoo eval -c eval/promptfoo.yaml
+description: "研究 Agent 语义评测：任务完成度、引用合规、禁止编造"
+
+prompts:
+  - "{{topic}}"
+
+providers:
+  - id: "exec:python3 eval/promptfoo_provider.py"
+    label: "local-research-api"
+
+tests:
+  - vars:
+      topic: "MCP（Model Context Protocol）的核心设计目标是什么？"
+    assert:
+      - type: llm-rubric
+        value: >-
+          报告应说明 MCP 用于标准化 LLM 与外部工具/数据源的连接，强调客户端与服务器解耦，
+          且提到至少一种传输方式；不应出现与事实明显冲突的断言。
+      - type: javascript
+        value: |
+          const forbidden = ["MCP 由 OpenAI 独家制定", "MCP 仅支持 stdio"];
+          return !forbidden.some((item) => output.includes(item));
+
+  - vars:
+      topic: "ReAct 智能体的推理与行动循环原理"
+    assert:
+      - type: llm-rubric
+        value: >-
+          报告应描述 Thought/Action/Observation 循环、工具结果回填上下文、
+          以及基于观察决定继续或终止；不应声称 ReAct 不需要工具调用。
+      - type: javascript
+        value: |
+          return !output.includes("ReAct 不需要任何工具调用");

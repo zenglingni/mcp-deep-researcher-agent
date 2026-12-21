@@ -75,6 +75,8 @@ python -m pytest tests -q --cov=mcp_deep_researcher --cov-report=term-missing
 | [docs/02-refactor-plan.md](docs/02-refactor-plan.md) | 重构方案与风险/回归矩阵 |
 | [docs/architecture.md](docs/architecture.md) | 模块职责、依赖图、执行链路、契约 |
 | [docs/development.md](docs/development.md) | 环境、配置、启动、测试、替身、排障 |
+| [docs/03-test-strategy.md](docs/03-test-strategy.md) | 6 层测试策略、用例设计表、CI 门禁建议 |
+| [docs/04-test-report.md](docs/04-test-report.md) | 分层执行结果、xFAIL 风险、幻觉/安全风险、flaky 清单 |
 | [docs/refactor-report.md](docs/refactor-report.md) | 变更清单、测试结果、回归步骤 |
 
 ## 对外契约（不要随意改动）

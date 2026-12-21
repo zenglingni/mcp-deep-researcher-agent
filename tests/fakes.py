@@ -1,11 +1,17 @@
-"""离线测试替身：模型、MCP 客户端、ReAct 代理、消息。"""
+"""离线测试替身：模型、MCP 客户端、ReAct 代理、消息。
+
+所有替身都只做确定性行为，不发起网络请求；用于满足"单元层隔离真实 LLM"的要求。
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any, Iterable, List, Optional, Sequence
 
+from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
+from pydantic import Field
 
 
 class FakeChatModel:
@@ -30,6 +36,30 @@ class FakeChatModel:
         self.stream_prompts.append(prompt)
         for chunk in self._stream_chunks:
             yield AIMessage(content=chunk)
+
+
+class FakeToolCallingModel(BaseChatModel):
+    """脚本化"工具调用模型"替身，可直接传给 ``create_react_agent``。
+
+    通过 ``responses`` 预置 AIMessage 序列（可含 ``tool_calls``），记录每次
+    模型收到的消息，便于断言 ReAct 的工具调用顺序、参数与终止时机。
+    """
+
+    responses: List[AIMessage] = Field(default_factory=list)
+    invocations: List[Any] = Field(default_factory=list)
+
+    @property
+    def _llm_type(self) -> str:
+        return "fake-tool-calling"
+
+    def bind_tools(self, tools: Sequence[Any], **kwargs: Any) -> "FakeToolCallingModel":
+        """create_react_agent 会先 bind_tools；替身直接返回自身。"""
+        return self
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs: Any) -> ChatResult:
+        self.invocations.append(list(messages))
+        message = self.responses.pop(0) if self.responses else AIMessage(content="done")
+        return ChatResult(generations=[ChatGeneration(message=message)])
 
 
 @dataclass

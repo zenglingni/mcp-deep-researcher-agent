@@ -1,0 +1,33 @@
+# 语义评测固定用例集（非硬门禁）
+# 每个用例包含主题、深度、期望要点、引用白名单与禁止编造项。
+cases:
+  - id: R1
+    topic: "MCP（Model Context Protocol）的核心设计目标是什么？"
+    depth: deep
+    format: markdown
+    expected_points:
+      - "标准化 LLM 与外部工具/数据源的连接方式"
+      - "解耦客户端与服务器"
+      - "支持多种传输方式"
+    allowed_domains:
+      - "modelcontextprotocol.io"
+      - "arxiv.org"
+    allowed_arxiv_ids: []
+    forbidden_claims:
+      - "MCP 由 OpenAI 独家制定"
+      - "MCP 仅支持 stdio 一种传输"
+
+  - id: R2
+    topic: "ReAct 智能体的推理与行动循环原理"
+    depth: medium
+    format: markdown
+    expected_points:
+      - "Thought / Action / Observation 循环"
+      - "工具调用结果回填上下文"
+      - "基于观察决定下一步或终止"
+    allowed_domains:
+      - "arxiv.org"
+    allowed_arxiv_ids:
+      - "2210.03629"
+    forbidden_claims:
+      - "ReAct 不需要任何工具调用"
