@@ -1,0 +1,5 @@
+# 测试与覆盖率依赖（运行时依赖见 requirements.txt）
+-r requirements.txt
+pytest
+pytest-asyncio
+pytest-cov

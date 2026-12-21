@@ -1,20 +1,47 @@
 # streamlit_app.py
 import datetime
-import os
+import json
+from typing import Dict, List, Optional, Tuple
 
 import requests
 import streamlit as st
-import json
-from dotenv import load_dotenv
 
-# Load environment variables
-load_dotenv()
+from config import env_or_default
 
 # API endpoint
-API_URL = os.environ.get("API_URL", "http://localhost:8080")
+API_URL_ENV = "API_URL"
+DEFAULT_API_URL = "http://localhost:8080"
+API_URL = env_or_default(API_URL_ENV, DEFAULT_API_URL)
+
+DEPTH_OPTIONS = ["shallow", "medium", "deep"]
+FORMAT_OPTIONS = ["markdown", "text"]
+DEFAULT_DEPTH = "medium"
+DEFAULT_FORMAT = "markdown"
 
 
-def query_research_api(topic, depth="medium", format="markdown"):
+def parse_stream_line(
+    line: str, current_content: str
+) -> Tuple[str, Optional[List[Dict[str, str]]]]:
+    """解析流式响应中的一行。
+
+    Returns:
+        ``(累积正文, 引用源)``。该行是引用源 JSON 时返回解析出的 sources（可能是空列表），
+        否则返回 ``None``，调用方据此判断是否结束读取。
+    """
+    stripped = line.strip()
+    if stripped.startswith("{") and stripped.endswith("}"):
+        try:
+            payload = json.loads(stripped)
+        except json.JSONDecodeError:
+            return current_content + line + "\n", None
+        if isinstance(payload, dict) and "sources" in payload:
+            return current_content, payload.get("sources", [])
+    return current_content + line + "\n", None
+
+
+def query_research_api(
+    topic: str, depth: str = DEFAULT_DEPTH, format: str = DEFAULT_FORMAT
+) -> Optional[requests.Response]:
     """Query the research API with the given parameters and stream the response"""
     try:
         response = requests.post(
@@ -36,14 +63,14 @@ def query_research_api(topic, depth="medium", format="markdown"):
         return None
 
 
-def save_report(report, filename):
+def save_report(report: str, filename: str) -> str:
     """Save the report to a file"""
     with open(filename, "w", encoding="utf-8") as f:
         f.write(report)
     return filename
 
 
-def main():
+def main() -> None:
     # Set up the page
     st.set_page_config(
         page_title="Deep Research Report Generator",
@@ -107,14 +134,14 @@ def main():
         st.header("Settings")
         research_depth = st.select_slider(
             "Research Depth",
-            options=["shallow", "medium", "deep"],
-            value="medium",
+            options=DEPTH_OPTIONS,
+            value=DEFAULT_DEPTH,
             help="Controls how detailed the research will be"
         )
 
         output_format = st.radio(
             "Output Format",
-            options=["markdown", "text"],
+            options=FORMAT_OPTIONS,
             index=0,
             help="Format of the generated report"
         )
@@ -146,34 +173,19 @@ def main():
 
                 if response_stream:
                     try:
-                        # Iterate over the stream line by line
-                        # The server sends text chunks for the report, and a final JSON string for sources
-                        buffer = ""
+                        # 服务端先流式返回正文，最后返回一行引用源 JSON
                         for line_bytes in response_stream.iter_lines():
                             line = line_bytes.decode('utf-8')
-                            # Try to parse as JSON. If it's the sources dict, it will parse.
-                            try:
-                                # Check if the line is the JSON object for sources
-                                # A simple heuristic: does it look like a JSON object?
-                                if line.strip().startswith('{') and line.strip().endswith('}'):
-                                    sources_data = json.loads(line)
-                                    if isinstance(sources_data, dict) and 'sources' in sources_data:
-                                        current_report_sources = sources_data.get("sources", [])
-                                        # Once sources are received, we assume the report text stream is complete
-                                        break # Exit the loop after processing sources
-                                    else:
-                                        # Not the sources JSON, append to report content
-                                        current_report_content += line + "\n"
-                                else:
-                                    current_report_content += line + "\n"
-                            except json.JSONDecodeError:
-                                # Not a JSON line, so it's part of the report content
-                                current_report_content += line + "\n"
-                            
-                            report_placeholder.markdown(current_report_content) # Update placeholder with new content
-                        
-                        # Ensure the final content is displayed if loop finished before sources were found
-                        # or if sources were the very last thing.
+                            current_report_content, parsed_sources = parse_stream_line(
+                                line, current_report_content
+                            )
+                            if parsed_sources is not None:
+                                current_report_sources = parsed_sources
+                                # 收到引用源即视为正文流结束
+                                break
+                            report_placeholder.markdown(current_report_content)
+
+                        # 确保流结束后展示最终内容（含引用源为最后一行的情况）
                         report_placeholder.markdown(current_report_content)
 
                         if not current_report_content and not current_report_sources:
