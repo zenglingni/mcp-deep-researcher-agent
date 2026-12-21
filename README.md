@@ -1,116 +1,91 @@
-# iResearcher
+# iResearcher — MCP 深度研究智能体
 
+基于 **MCP（Model Context Protocol）+ ReAct + LangGraph** 的深度研究报告生成应用：
+Streamlit 前端输入主题，后端通过 MCP 工具完成网页检索、网页正文读取、Arxiv 论文检索、
+PDF 解析、翻译，最终流式输出带引用来源的研究报告。
 
+## 架构
 
-## 功能介绍
-### 1. 深度研究报告生成助手
-- **功能描述**：
-  - 该助手能够根据用户输入的研究主题和深度，生成详细的研究报告。
-  - 报告内容包括：
-    - 搜索结果
-    - 网页内容
-    - 学术论文信息
-    - 引用来源
-  - 支持多种输出格式，如Markdown、HTML等。
-- **使用方法**：
-  - 用户通过Streamlit界面输入研究主题和深度。
-  - 系统会自动调用MCP客户端，连接到MCP服务器以获取工具。
-  - 工具包括：
-    - `web_search`：执行网络搜索
-    - `browse_url`：获取特定URL的详细内容
-    - `search_arxiv`：搜索学术论文
-  - 收集到的信息会被分析并生成报告。
-  - 报告内容会实时显示在Streamlit界面上，用户可以下载报告。
-
-
-
-### 系统流程
-
-
-```mermaid
-sequenceDiagram
-    participant User
-    participant StreamlitUI as Streamlit UI
-    participant FastAPI as FastAPI服务器
-    participant MCPClient as MCP客户端
-    participant MCPServer as MCP服务器
-    participant BrowserUse as browser-use
-    participant Internet as 互联网资源
-    participant ReportGen as 报告生成器
-
-    %% 用户请求流
-    User->>StreamlitUI: 输入研究主题、深度和格式
-    StreamlitUI->>FastAPI: 发送研究请求
-    Note over StreamlitUI,FastAPI: 包含主题、深度和输出格式
-
-    %% 信息收集流
-    FastAPI->>MCPClient: 连接并请求工具
-    MCPClient->>MCPServer: 获取可用工具
-    MCPServer-->>MCPClient: 返回工具列表
-    
-    %% 使用工具收集信息
-    MCPClient->>MCPServer: 调用web_search工具
-    MCPServer->>BrowserUse: 执行网络搜索
-    BrowserUse->>Internet: 访问搜索引擎
-    Internet-->>BrowserUse: 返回搜索结果
-    BrowserUse-->>MCPServer: 提取搜索结果
-    
-    %% 获取详细内容
-    MCPClient->>MCPServer: 调用browse_url工具
-    MCPServer->>BrowserUse: 访问特定URL
-    BrowserUse->>Internet: 获取网页内容
-    Internet-->>BrowserUse: 返回网页内容
-    BrowserUse-->>MCPServer: 提取网页内容
-    
-    %% 可能的学术搜索
-    MCPClient->>MCPServer: 调用search_arxiv工具
-    MCPServer->>Internet: 搜索学术论文
-    Internet-->>MCPServer: 返回论文信息
-    
-    %% 返回收集的信息
-    MCPServer-->>MCPClient: 返回所有收集的信息
-    MCPClient-->>FastAPI: 返回研究数据
-
-    %% 报告生成流
-    FastAPI->>ReportGen: 发送收集的信息
-    ReportGen->>ReportGen: 分析数据并生成报告
-    
-    %% 流式返回报告
-    ReportGen-->>FastAPI: 开始流式传输报告内容
-    FastAPI-->>StreamlitUI: 流式传输报告内容
-    Note over FastAPI,StreamlitUI: 报告内容逐块传输
-    
-    %% 最终展示
-    StreamlitUI-->>User: 实时显示报告内容
-    FastAPI-->>StreamlitUI: 传输报告元数据(引用源)
-    StreamlitUI-->>User: 显示完整报告和引用源
-    
-    %% 可选的下载
-    User->>StreamlitUI: 点击下载报告
-    StreamlitUI-->>User: 提供报告下载
+```text
+Streamlit (:8501) ──HTTP──▶ FastAPI (:8080) ──MCP SSE──▶ FastMCP (:8000)
+                                 │                        ├─ web_search / browse_url
+                                 │                        ├─ search_arxiv / PDF 解析
+                                 └─ research_service      ├─ search_by_api (Tavily)
+                                    (取数 + 报告流式编排)   ├─ LinkReader
+                                                             └─ Translator
 ```
 
-这个Mermaid时序图详细展示了深度研究报告生成助手中的数据流动过程，清晰地表示了各组件之间的交互和信息传递顺序。图中描述了三个主要流程：
+- 业务代码：`src/mcp_deep_researcher/`
+- 测试代码：`tests/`（全部离线、确定性，替身见 `tests/fakes.py`）
+- 入口脚本：根目录 3 个 shim，保持原有 `run_*.sh` 命令不变
 
-1. **用户请求流**：
-   - 用户通过Streamlit界面输入研究主题、深度和格式
-   - Streamlit将请求发送到FastAPI服务器
+详细设计见 [docs/architecture.md](docs/architecture.md)。
 
-2. **信息收集流**：
-   - FastAPI服务器连接MCP客户端并请求工具
-   - MCP客户端从MCP服务器获取工具列表
-   - 系统使用多种工具收集信息：
-     - `web_search`工具执行网络搜索
-     - `browse_url`工具获取特定URL的详细内容
-     - `search_arxiv`工具搜索学术论文
-   - 收集到的信息返回给FastAPI服务器
+## 快速开始
 
-3. **报告生成流**：
-   - FastAPI服务器将收集的信息发送给报告生成器
-   - 报告生成器分析数据并生成报告
-   - 报告内容通过流式传输方式返回给Streamlit界面
-   - 用户可以实时查看报告生成过程
-   - 最后传输报告元数据(如引用源)
-   - 用户可以下载完整报告
+```bash
+# 1. 依赖
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+pip install -r requirements-dev.txt
 
-这个时序图展示了系统各组件之间的精确交互顺序，特别强调了流式传输的实现，使用户能够实时看到报告生成过程，而不必等待整个报告完成。
+# 2. 配置
+cp .env.example .env   # 填写 OPENAI_API_KEY / OPENAI_BASE_URL / 各模型端点 / 搜索密钥
+
+# 3. 启动（三个终端或一键）
+sh run_research_server.sh   # MCP SSE :8000
+sh run_client.sh            # FastAPI  :8080
+sh run_app.sh               # Streamlit:8501
+# 或
+sh run_all.sh
+```
+
+停止：`sh kill_all.sh`。变量说明与排障见 [docs/development.md](docs/development.md)。
+
+## 测试
+
+```bash
+python -m pytest tests -q
+python -m pytest tests -q --cov=mcp_deep_researcher --cov-report=term-missing
+```
+
+- 提示词、MCP 工具 schema、HTTP 路由与流式尾包均有契约/指纹守卫。
+- 无需 `.env`、无需网络即可跑完全部用例。
+
+## 目录结构
+
+```text
+├── src/mcp_deep_researcher/   # 业务代码（config/prompts/service/graph/servers/...）
+├── tests/                     # 单元 + 契约 + 离线集成（fakes）
+├── examples/browser_demo.py   # browser-use 示例
+├── docs/                      # 现状、方案、架构、开发指南、重构报告
+├── research_server.py         # 入口 shim（MCP 服务）
+├── client_server.py           # 入口 shim（FastAPI）
+├── streamlit_app.py           # 入口 shim（Streamlit）
+├── browser_use/               # 第三方 vendor 快照（勿改）
+├── run_*.sh / kill_all.sh
+└── requirements*.txt / pyproject.toml
+```
+
+## 文档索引
+
+| 文档 | 内容 |
+|---|---|
+| [docs/01-current-state.md](docs/01-current-state.md) | 重构前基线、契约清单、已登记缺陷 |
+| [docs/02-refactor-plan.md](docs/02-refactor-plan.md) | 重构方案与风险/回归矩阵 |
+| [docs/architecture.md](docs/architecture.md) | 模块职责、依赖图、执行链路、契约 |
+| [docs/development.md](docs/development.md) | 环境、配置、启动、测试、替身、排障 |
+| [docs/refactor-report.md](docs/refactor-report.md) | 变更清单、测试结果、回归步骤 |
+
+## 对外契约（不要随意改动）
+
+- `POST /research`：`topic` / `depth`（默认 `shallow`）/ `format`（默认 `markdown`），响应 `text/plain` 流。
+- 流式尾包：`\nENDOFTEXTSTREAM\n{"report_complete": true, "sources": [...]}`；异常流：`{"error": ..., "sources": []}`。
+- MCP 8 个工具的名称、参数、默认值与描述。
+- 提示词模板由 `tests/test_prompt_fingerprints.py` 做 SHA-256 锁定。
+
+## 已知问题
+
+见 [docs/01-current-state.md](docs/01-current-state.md) §11，例如：`read_link` 无超时/SSRF 防护、
+Docker 配置失效、`fastapi/starlette` 与 `mcp` 版本冲突、`graph.py` 未接线、未接入 Langfuse/OTel。
+本轮结构重构**未修复**这些缺陷，仅登记。
