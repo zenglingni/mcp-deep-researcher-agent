@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from prompts import (
+from mcp_deep_researcher.prompts import (
     DEPTH_INSTRUCTIONS,
     build_data_analysis_prompt,
     build_data_collection_prompt,

@@ -1,93 +1,17 @@
-"""研究服务 FastAPI 入口。
+"""兼容入口：保持 `python client_server.py` 原有命令可用。
 
-对外契约保持不变：``POST /research`` 接收 topic/depth/format，返回 ``text/plain`` 流式响应；
-流式协议与错误包由 :mod:`research_service` 统一实现。本模块只做契约声明与依赖装配。
+实际实现位于 ``src/mcp_deep_researcher/client_server.py``；本文件只做
+``src`` 路径注入与 ``main()`` 调用，不包含任何业务逻辑。
 """
 
-from __future__ import annotations
+import os
+import sys
 
-import logging
-from typing import Any, Dict, List, Optional, Sequence
+_SRC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "src")
+if _SRC_DIR not in sys.path:
+    sys.path.insert(0, _SRC_DIR)
 
-import uvicorn
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
-
-from config import GRAPH_MODEL_ENV, build_chat_model, current_date_str, env_or_default
-from research_service import stream_research
-
-SERVICE_PORT = 8080
-SERVICE_HOST = "0.0.0.0"
-
-MCP_SERVER_NAME = "research"
-DEFAULT_BROWSER_SERVER_URL = "http://localhost:8000/sse"
-BROWSER_SERVER_URL_ENV = "BROWSER_SERVER_URL"
-
-app = FastAPI(title="Deep Research Report API")
-
-current_date = current_date_str()
-
-
-class ResearchRequest(BaseModel):
-    """研究请求体（保持原有字段与默认值）。"""
-
-    topic: str
-    depth: Optional[str] = "shallow"  # "shallow", "medium", "deep"
-    format: Optional[str] = "markdown"  # "markdown", "text"
-
-
-class ResearchResponse(BaseModel):
-    """研究响应体（保留原有结构，供上游按需引用）。"""
-
-    report: str
-    sources: List[Dict[str, str]]
-
-
-def get_research_model() -> Any:
-    """懒加载报告模型（按环境变量键缓存）。"""
-    return build_chat_model(GRAPH_MODEL_ENV)
-
-
-def create_mcp_client() -> Any:
-    """创建 MCP 客户端；重依赖在调用时导入，避免模块导入即依赖 MCP 协议栈。"""
-    from langchain_mcp_adapters.client import MultiServerMCPClient
-
-    return MultiServerMCPClient({
-        MCP_SERVER_NAME: {
-            "url": env_or_default(BROWSER_SERVER_URL_ENV, DEFAULT_BROWSER_SERVER_URL),
-            "transport": "sse",
-        }
-    })
-
-
-def create_agent(model: Any, tools: Sequence[Any]) -> Any:
-    """创建 ReAct 代理。"""
-    from langgraph.prebuilt import create_react_agent
-
-    return create_react_agent(model, tools)
-
-
-@app.post("/research")
-async def research(request: ResearchRequest):
-    """处理研究请求并以流式方式返回报告与引用源。"""
-    model = get_research_model()
-
-    async def stream_report_content():
-        async for chunk in stream_research(
-            topic=request.topic,
-            depth=request.depth,
-            output_format=request.format,
-            model=model,
-            mcp_client_factory=create_mcp_client,
-            agent_factory=create_agent,
-            today=current_date,
-        ):
-            yield chunk
-
-    return StreamingResponse(stream_report_content(), media_type="text/plain")
-
+from mcp_deep_researcher.client_server import main  # noqa: E402  (需先注入 src 路径)
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-    uvicorn.run(app, host=SERVICE_HOST, port=SERVICE_PORT)
+    main()

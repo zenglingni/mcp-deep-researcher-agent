@@ -9,7 +9,7 @@ from datetime import datetime
 
 import pytest
 
-import research_server
+from mcp_deep_researcher import research_server
 
 
 class FakeArxivLink:

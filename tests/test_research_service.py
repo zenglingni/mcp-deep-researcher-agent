@@ -7,8 +7,8 @@ import json
 import pytest
 
 from fakes import FakeAgent, FakeChatModel, FakeMCPClient, FakeMessage
-from prompts import DEPTH_INSTRUCTIONS
-from research_service import (
+from mcp_deep_researcher.prompts import DEPTH_INSTRUCTIONS
+from mcp_deep_researcher.research_service import (
     END_OF_TEXT_STREAM_MARKER,
     NO_INFORMATION_FALLBACK,
     RESEARCH_RECURSION_LIMIT,

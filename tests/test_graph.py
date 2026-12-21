@@ -5,7 +5,7 @@ from __future__ import annotations
 from langchain_core.messages import HumanMessage
 
 from fakes import FakeChatModel
-from graph import SIMULATED_RESEARCH_CONTENT, SIMULATED_RESEARCH_SOURCE, make_graph
+from mcp_deep_researcher.graph import SIMULATED_RESEARCH_CONTENT, SIMULATED_RESEARCH_SOURCE, make_graph
 
 DATE = "2026-01-01"
 

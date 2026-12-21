@@ -1,14 +1,15 @@
 """翻译能力封装。
 
 模型改为首次调用时懒加载，模块导入不再依赖环境变量。
+返回值为模型输出 ``strip()`` 后的文本；提示词由 :mod:`prompts` 统一管理。
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from config import TRANSLATE_MODEL_ENV, build_chat_model
-from prompts import build_translate_prompt
+from .config import TRANSLATE_MODEL_ENV, build_chat_model
+from .prompts import build_translate_prompt
 
 DEFAULT_TARGET_LANGUAGE = "zh"
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from urllib.error import URLError
 
-import read_link
+from mcp_deep_researcher import read_link
 
 
 class FakeResponse:

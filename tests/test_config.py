@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from config import (
+from mcp_deep_researcher.config import (
     build_chat_model,
     current_date_str,
     env_or_default,

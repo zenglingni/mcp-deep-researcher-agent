@@ -8,7 +8,7 @@ import types
 
 import pytest
 
-import search_api
+from mcp_deep_researcher import search_api
 
 
 class FakeTavilyResponse:

@@ -11,7 +11,8 @@ import ast
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-SOURCE = (PROJECT_ROOT / "client_server.py").read_text(encoding="utf-8")
+SOURCE_PATH = PROJECT_ROOT / "src" / "mcp_deep_researcher" / "client_server.py"
+SOURCE = SOURCE_PATH.read_text(encoding="utf-8")
 TREE = ast.parse(SOURCE)
 
 

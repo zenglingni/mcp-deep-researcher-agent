@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from langchain_core.messages import AIMessage
 
-import translate_api
+from mcp_deep_researcher import translate_api
 
 
 class FakeModel:

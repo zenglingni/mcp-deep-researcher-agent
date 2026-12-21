@@ -11,7 +11,7 @@ from typing import Any, Dict
 
 import requests
 
-from config import require_env
+from .config import require_env
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +42,11 @@ def get_serpapi_key() -> str:
 
 
 def build_tavily_payload(query: str) -> Dict[str, Any]:
-    """构造 Tavily 搜索请求体（字段与取值保持原样）。"""
+    """构造 Tavily 搜索请求体（字段与取值保持原样，禁止增减字段）。
+
+    其中 ``max_results``、``days``、``search_depth`` 等均为原实现硬编码值，
+    属于对外调用约定的一部分，调整需单独评审。
+    """
     return {
         "query": query,
         "topic": TAVILY_TOPIC,

@@ -2,6 +2,12 @@
 
 所有模板与重构前逐字符一致（含缩进与空行），便于版本管理与回归比对；
 业务代码只负责传参，不再各自拼接提示词。
+
+维护约束：
+- 本文件内容受 ``tests/test_prompt_fingerprints.py`` 的 SHA-256 指纹保护，
+  任何字符（含行尾空格、空行）发生变化都会导致测试失败；
+- 如需调整提示词，必须先有明确的优化指令，并同步更新指纹基线；
+- 模板中的缩进来自原实现代码缩进（8/12 空格），不要"美化"。
 """
 
 from __future__ import annotations
@@ -23,17 +29,42 @@ DEPTH_INSTRUCTIONS: Dict[str, str] = {
 
 
 def resolve_depth_instruction(depth: str | None) -> str:
-    """把 depth 参数解析为对应指令文本，未知值回落 medium。"""
+    """把 depth 参数解析为对应指令文本，未知值回落 medium。
+
+    Args:
+        depth: ``"shallow" | "medium" | "deep"``，也可能是任意脏值或 None。
+
+    Returns:
+        对应深度的指令句子；未知/None 一律返回 medium（保持原行为）。
+    """
     return DEPTH_INSTRUCTIONS.get(depth, DEPTH_INSTRUCTIONS[DEFAULT_DEPTH])
 
 
 def _join(lines: Sequence[str]) -> str:
-    """按原始换行结构拼接：首行前保留一个空行，行间以单个换行连接。"""
+    """按原始换行结构拼接：首行前保留一个空行，行间以单个换行连接。
+
+    原实现是行内 f-string 三引号，首字符即为换行、末行带缩进；
+    这里用显式行列表复刻该结构，避免缩进被代码格式化工具改动。
+    """
     return "\n" + "\n".join(lines)
 
 
+# ---------------------------------------------------------------------------
+# LangGraph 五节点提示词
+# 每个 builder 只做字符串拼装，无 IO、无状态，可直接用指纹测试锁定。
+# ---------------------------------------------------------------------------
+
+
 def build_task_understanding_prompt(*, current_date: str, last_message: str) -> str:
-    """graph.understand_task 节点提示词。"""
+    """graph.understand_task 节点提示词。
+
+    Args:
+        current_date: 注入的日期字符串（YYYY-MM-DD）。
+        last_message: 会话中最后一条用户消息内容。
+
+    Returns:
+        完整提示词（含原始 8 空格缩进与首部空行）。
+    """
     i = GRAPH_PROMPT_INDENT
     return _join([
         f"{i}Current Date: {current_date}",

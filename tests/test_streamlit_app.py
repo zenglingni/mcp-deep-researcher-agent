@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 
-import streamlit_app
-from streamlit_app import parse_stream_line
+from mcp_deep_researcher import streamlit_app
+from mcp_deep_researcher.streamlit_app import parse_stream_line
 
 
 def test_plain_text_line_is_appended_with_newline():

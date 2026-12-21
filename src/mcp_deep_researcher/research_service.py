@@ -3,6 +3,14 @@
 把原先内联在 FastAPI 路由里的提示词拼装、工具消息提取、引用源抽取、流式协议
 拆成纯函数 + 依赖注入的异步生成器，便于离线替身测试；对外流式协议保持不变：
 文本块 → ``\\nENDOFTEXTSTREAM\\n{json}``；异常时仅返回 ``{"error": ..., "sources": []}``。
+
+执行顺序：
+1. 通过工厂创建 MCP 客户端并拉取工具列表；
+2. 通过工厂创建 ReAct 代理，注入取数提示词并执行（recursion_limit=10）；
+3. 抽取 ``type == "tool"`` 的消息文本，空则使用固定兜底文案；
+4. 用取数结果拼报告提示词，``astream`` 逐块产出并累积全文；
+5. 从"取数文本 + 报告全文"按出现顺序抽取 URL 去重；
+6. 追加流式尾包；任何异常都转为错误包，不向 HTTP 层抛出（保持原 200 语义）。
 """
 
 from __future__ import annotations
@@ -12,8 +20,8 @@ import logging
 import re
 from typing import Any, AsyncIterator, Callable, Dict, List, Mapping, Sequence
 
-from config import current_date_str
-from prompts import (
+from .config import current_date_str
+from .prompts import (
     build_research_agent_prompt,
     build_source_report_prompt,
     resolve_depth_instruction,
@@ -92,10 +100,12 @@ async def stream_research(
     """
     current_date = today or current_date_str()
     try:
+        # 1) 连接 MCP 并获取工具：工厂注入，测试可替换为 FakeMCPClient
         mcp_client = mcp_client_factory()
         tools = await mcp_client.get_tools()
         logger.debug("MCP tools: %s", tools)
 
+        # 2) 创建 ReAct 代理（测试可注入 FakeAgent，避免真实 LLM/浏览器）
         agent = agent_factory(model, tools)
 
         research_prompt = build_research_agent_prompt(
@@ -106,12 +116,14 @@ async def stream_research(
         )
         logger.debug("research prompt: %s", research_prompt)
 
+        # 3) 取数：保持原 recursion_limit=10，消息以纯字符串传入
         agent_response_data = await agent.ainvoke(
             {"messages": research_prompt},
             {"recursion_limit": RESEARCH_RECURSION_LIMIT},
         )
         logger.debug("agent response: %s", agent_response_data)
 
+        # 3.1) 仅拼接工具消息；无工具输出时使用固定兜底文案
         gathered_information_text = extract_tool_output(agent_response_data.get("messages", []))
         logger.debug("gathered information: %s", gathered_information_text)
 
@@ -123,6 +135,7 @@ async def stream_research(
         )
         logger.debug("report generation prompt: %s", report_prompt)
 
+        # 4) 流式生成报告：逐块 yield，同时累积全文用于抽取引用源
         full_report_content = ""
         async for chunk in model.astream(report_prompt):
             if hasattr(chunk, "content") and chunk.content:
@@ -130,7 +143,9 @@ async def stream_research(
                 full_report_content += content_piece
                 yield content_piece
 
+        # 5) 引用源 = 取数文本 + 报告全文中的 URL，按出现顺序去重
         sources = extract_source_urls(gathered_information_text, full_report_content)
+        # 6) 尾包：客户端依赖该标记切分正文与元数据
         yield build_stream_metadata(sources)
     except Exception as error:  # noqa: BLE001 - 与原实现一致：流内兜底，不向客户端抛错
         logger.exception("Error during research streaming")

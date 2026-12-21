@@ -1,5 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcp-deep-researcher-agent"
+version = "0.1.0"
+description = "MCP + ReAct + LangGraph 深度研究智能体"
+requires-python = ">=3.11"
+# 运行时依赖的唯一来源仍是 requirements.txt，避免双份清单漂移
+dependencies = []
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "-q"
@@ -8,11 +27,9 @@ filterwarnings = [
 ]
 
 [tool.coverage.run]
-source = ["."]
+source = ["mcp_deep_researcher"]
 omit = [
-    "browser_use/*",
-    "tests/*",
-    "output_report/*",
+    "*/examples/*",
 ]
 
 [tool.coverage.report]
