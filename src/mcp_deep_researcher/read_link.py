@@ -44,6 +44,7 @@ class HTMLTextExtractor(HTMLParser):
     """
 
     def __init__(self) -> None:
+        """初始化缓冲区与"当前忽略标签"状态。"""
         super().__init__()
         self.text: List[str] = []
         self.current_ignore_tag: Optional[str] = None

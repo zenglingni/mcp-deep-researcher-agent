@@ -66,7 +66,18 @@ def build_tavily_payload(query: str) -> Dict[str, Any]:
 
 
 def search_by_tavily(q: str) -> str:
-    """调用 Tavily 搜索接口，返回原始响应文本。"""
+    """调用 Tavily 搜索接口，返回原始响应文本。
+
+    Args:
+        q: 搜索关键词。
+
+    Returns:
+        HTTP 响应体原文（不解析、不改写）。
+
+    Raises:
+        KeyError: 缺少 ``TAVILY_API_KEY``。
+        requests.RequestException: 网络或 HTTP 错误（不吞异常，保持原行为）。
+    """
     payload = build_tavily_payload(q)
     headers = {
         "Authorization": f"Bearer {get_tavily_api_key()}",
@@ -81,7 +92,18 @@ def search_by_tavily(q: str) -> str:
 
 
 def search_by_serpapi(q: str) -> str:
-    """调用 SerpAPI 搜索，返回结果 JSON 字符串。"""
+    """调用 SerpAPI 搜索，返回结果 JSON 字符串。
+
+    Args:
+        q: 搜索关键词。
+
+    Returns:
+        ``json.dumps(results.data)`` 字符串。
+
+    Raises:
+        ModuleNotFoundError: 未安装可选依赖 ``serpapi``。
+        KeyError: 缺少 ``SERPAPI_KEY``。
+    """
     import serpapi  # 可选依赖，懒导入
 
     params = {

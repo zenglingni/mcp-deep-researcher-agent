@@ -69,7 +69,10 @@ def make_graph(
     today = current_date or current_date_str()
 
     def understand_task(state: AgentState) -> AgentState:
-        """理解研究任务并制定研究计划。"""
+        """节点 1：理解任务并生成研究计划。
+
+        追加一条 AI 消息，并重置 ``research_data``；原地修改并返回 state。
+        """
         messages = state["messages"]
         last_message = messages[-1].content if messages else ""
 
@@ -82,7 +85,10 @@ def make_graph(
         return state
 
     def collect_data(state: AgentState) -> AgentState:
-        """基于研究计划收集数据。"""
+        """节点 2：按研究计划收集数据。
+
+        当前使用固定模拟条目（``SIMULATED_RESEARCH_*``），不调用真实工具。
+        """
         messages = state["messages"]
         research_plan = messages[-1].content if messages else ""
 
@@ -99,7 +105,7 @@ def make_graph(
         return state
 
     def analyze_data(state: AgentState) -> AgentState:
-        """分析已收集的研究数据。"""
+        """节点 3：分析已收集数据并追加 AI 消息。"""
         research_data = state["research_data"]
 
         prompt = build_data_analysis_prompt(current_date=today, research_data=research_data)
@@ -110,7 +116,7 @@ def make_graph(
         return state
 
     def generate_report(state: AgentState) -> AgentState:
-        """生成最终研究报告。"""
+        """节点 4：生成最终报告，并写入 ``state['report']``。"""
         messages = state["messages"]
         analysis = messages[-1].content if messages else ""
 
@@ -123,7 +129,7 @@ def make_graph(
         return state
 
     def translate_report(state: AgentState) -> AgentState:
-        """翻译最终研究报告。"""
+        """节点 5：翻译报告并覆盖 ``state['report']``（保持原行为）。"""
         messages = state["messages"]
         analysis = messages[-1].content if messages else ""
 

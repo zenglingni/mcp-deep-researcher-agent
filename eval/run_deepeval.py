@@ -108,6 +108,10 @@ def summarize(results: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 
 def main() -> int:
+    """执行评测入口：读取输入、计算指标、写出报告并返回退出码。
+
+    退出码约定：0 表示执行成功或因缺少 Key 跳过；1 表示输入读取失败。
+    """
     parser = argparse.ArgumentParser(description="DeepEval 语义评测（不阻断）")
     parser.add_argument("--input", required=True, help="评测输入 JSON 或目录")
     parser.add_argument("--output", default="eval/reports", help="报告输出目录")

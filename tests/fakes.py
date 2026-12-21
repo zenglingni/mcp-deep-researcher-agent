@@ -22,17 +22,20 @@ class FakeChatModel:
         responses: Optional[Iterable[str]] = None,
         stream_chunks: Optional[Iterable[str]] = None,
     ) -> None:
+        """保存同步响应队列与流式分块，并初始化调用记录。"""
         self._responses: List[str] = list(responses or [])
         self._stream_chunks: List[str] = list(stream_chunks or [])
         self.invocations: List[Any] = []
         self.stream_prompts: List[Any] = []
 
     def invoke(self, messages: Any, config: Any = None, **kwargs: Any) -> AIMessage:
+        """记录入参并返回队列中的下一条响应（队列空时生成占位文本）。"""
         self.invocations.append(messages)
         content = self._responses.pop(0) if self._responses else f"response-{len(self.invocations)}"
         return AIMessage(content=content)
 
     async def astream(self, prompt: Any, config: Any = None, **kwargs: Any):
+        """按 ``stream_chunks`` 顺序逐块产出 AIMessage。"""
         self.stream_prompts.append(prompt)
         for chunk in self._stream_chunks:
             yield AIMessage(content=chunk)
@@ -50,6 +53,7 @@ class FakeToolCallingModel(BaseChatModel):
 
     @property
     def _llm_type(self) -> str:
+        """LangChain 要求的模型类型标识。"""
         return "fake-tool-calling"
 
     def bind_tools(self, tools: Sequence[Any], **kwargs: Any) -> "FakeToolCallingModel":
@@ -57,6 +61,7 @@ class FakeToolCallingModel(BaseChatModel):
         return self
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs: Any) -> ChatResult:
+        """记录本轮消息，返回预置的 AIMessage（可含 tool_calls）。"""
         self.invocations.append(list(messages))
         message = self.responses.pop(0) if self.responses else AIMessage(content="done")
         return ChatResult(generations=[ChatGeneration(message=message)])
@@ -74,9 +79,11 @@ class FakeMCPClient:
     """MCP 客户端替身。"""
 
     def __init__(self, tools: Sequence[Any] = ()) -> None:
+        """保存工具列表，供 ``get_tools`` 返回。"""
         self.tools = list(tools)
 
     async def get_tools(self) -> List[Any]:
+        """返回预先注入的工具集合（不建立真实 MCP 连接）。"""
         return self.tools
 
 
@@ -84,9 +91,11 @@ class FakeAgent:
     """ReAct 代理替身，记录调用参数并返回固定结果。"""
 
     def __init__(self, response: Optional[dict] = None) -> None:
+        """保存固定返回值，并初始化调用记录。"""
         self.response = response if response is not None else {"messages": []}
         self.calls: List[Any] = []
 
     async def ainvoke(self, payload: Any, config: Any = None) -> dict:
+        """记录 (payload, config) 并返回固定响应。"""
         self.calls.append((payload, config))
         return self.response

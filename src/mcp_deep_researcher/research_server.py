@@ -81,6 +81,7 @@ class SearchResult(BaseModel):
     source: str
 
     def __str__(self) -> str:
+        """按对外契约格式输出（内容截断到 500 字符）。"""
         return (
             f"Title: {self.title}\nURL: {self.url}\nSource: {self.source}\n\n"
             f"Content:\n{self.content[:SEARCH_RESULT_PREVIEW_CHARS]}...\n"
@@ -176,6 +177,14 @@ class Article(BaseModel):
 
     @classmethod
     def from_arxiv_result(cls, result: arxiv.Result) -> "Article":
+        """把 arxiv SDK 结果转换为 Article。
+
+        Args:
+            result: ``arxiv.Result`` 实例。
+
+        Returns:
+            Article：PDF 链接取第一个 ``/pdf/`` 链接，没有则为 None（保持原逻辑）。
+        """
         pdf_links = [str(i) for i in result.links if "/pdf/" in str(i)]
         if len(pdf_links):
             pdf_link = pdf_links[0]
@@ -189,6 +198,7 @@ class Article(BaseModel):
         )
 
     def __str__(self) -> str:
+        """输出论文概要（摘要只取前三行，保持原格式）。"""
         return (
             f"Title: {self.title}\nDate: {self.published_date}\nPDF Url: {self.pdf_link}\n\n"
             + "\n".join(self.summary.splitlines()[:3])
@@ -197,7 +207,15 @@ class Article(BaseModel):
 
 
 def get_articles_content(query: str, max_results: int) -> List[Article]:
-    """搜索 Arxiv 并仅保留带 PDF 链接的论文。"""
+    """搜索 Arxiv 并仅保留带 PDF 链接的论文。
+
+    Args:
+        query: Arxiv 检索表达式。
+        max_results: 最大返回条数（无默认值，保持原签名）。
+
+    Returns:
+        带 PDF 链接的 Article 列表；SDK 异常向上传播。
+    """
     client = arxiv.Client()
     search = arxiv.Search(query=query, max_results=max_results, sort_by=arxiv.SortCriterion.Relevance)
     articles = map(lambda x: Article.from_arxiv_result(x), client.results(search))
@@ -278,6 +296,14 @@ async def get_article_first_lines(
     description="Search for information on a specific topic using Search API"
 )
 async def search_by_api_tool(q: str) -> str:
+    """Tavily 搜索工具：直接透传搜索实现，不做额外包装。
+
+    Args:
+        q: 搜索关键词。
+
+    Returns:
+        Tavily 原始响应文本；缺少密钥时抛 ``KeyError``。
+    """
     return search_by_tavily(q)
 
 
@@ -286,6 +312,14 @@ async def search_by_api_tool(q: str) -> str:
     description="Read The URL Link Content, Use to Extract Content From Url Link"
 )
 async def link_reader(url: str) -> str:
+    """URL 正文读取工具。
+
+    Args:
+        url: 目标地址。
+
+    Returns:
+        纯文本正文；失败时返回 ``Error reading URL:`` / ``Unexpected error:`` 前缀字符串。
+    """
     return read_link(url)
 
 
@@ -294,6 +328,15 @@ async def link_reader(url: str) -> str:
     description="Translate the text to target language, {lang} is the target language code (e.g. 'zh' for Chinese)"
 )
 async def translator(text: str, lang: str = DEFAULT_TARGET_LANGUAGE) -> str:
+    """翻译工具。
+
+    Args:
+        text: 待翻译文本。
+        lang: 目标语言代码，默认 ``zh``。
+
+    Returns:
+        翻译后的文本；模型/环境异常向上传播。
+    """
     return translate_text(text, target_language=lang)
 
 

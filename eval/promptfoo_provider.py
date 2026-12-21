@@ -15,6 +15,7 @@ END_MARKER = "ENDOFTEXTSTREAM"
 
 
 def main() -> int:
+    """从 stdin 读取主题，调用本地研究服务并输出报告正文。"""
     topic = sys.stdin.read().strip()
     if not topic:
         print("empty prompt", file=sys.stderr)

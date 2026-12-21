@@ -80,6 +80,7 @@ async def research(request: ResearchRequest):
     model = get_research_model()
 
     async def stream_report_content():
+        """把编排生成器适配为 StreamingResponse 所需的异步迭代器。"""
         async for chunk in stream_research(
             topic=request.topic,
             depth=request.depth,

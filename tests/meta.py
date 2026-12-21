@@ -91,6 +91,7 @@ def case(
         marker_names.append("flaky")
 
     def decorator(func: F) -> F:
+        """写入 docstring 与标签后返回原函数。"""
         func.__doc__ = doc
         setattr(func, "__case_meta__", True)
         for name in reversed(marker_names):
